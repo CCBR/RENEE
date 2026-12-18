@@ -81,3 +81,17 @@ extend-ignore = [
     "PLW1510", # subprocess-run-without-check
     "RUF015",  # unnecessary-iterable-allocation-for-first-element
 ]
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64"]
+
+[tool.pixi.pypi-dependencies]
+RENEE = { path = ".", editable = true }
+
+[tool.pixi.environments]
+default = { solve-group = "default" }
+dev = { features = ["dev"], solve-group = "default" }
+test = { features = ["test"], solve-group = "default" }
+
+[tool.pixi.tasks]
