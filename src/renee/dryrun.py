@@ -52,7 +52,7 @@ def dryrun(
             sys.exit(f"{e}")
         else:
             # Failure caused by unknown cause, raise error
-            raise e
+            raise
 
     if write_to_file:
         now = _now()

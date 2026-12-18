@@ -12,7 +12,7 @@ def get_max_read_length(f):
     line = list(
         filter(
             lambda x: x.startswith(b"Sequence length"),
-            list(map(lambda x: x.strip(), fastqc_data.readlines())),
+            [x.strip() for x in fastqc_data.readlines()],
         )
     )[0]
 

@@ -7,10 +7,10 @@ input_gtf = (
 params_workdir = "/data/CCBR_Pipeliner/db/PipeDB/Indices/mm10_M21"
 params_genome = "mm10_M21"
 output_json = params_workdir + "/" + params_genome + ".json"
-bigdict = dict()
-bigdict["references"] = dict()
+bigdict = {}
+bigdict["references"] = {}
 for i in ["exomeseq", "genomeseq", "rnaseq", "rnaseqvargerm", "ChIPseq"]:
-    bigdict["references"][i] = dict()
+    bigdict["references"][i] = {}
 bigdict["references"]["rnaseq"]["GENOMEFILE"] = input_fa
 bigdict["references"]["rnaseq"]["GENOME"] = input_fa
 bigdict["references"]["rnaseq"]["GTFFILE"] = input_gtf

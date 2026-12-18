@@ -13,7 +13,7 @@ def get_open_func(filename):
 def retrieve_header(in_filename):
     open_func = get_open_func(in_filename)
     with open_func(in_filename) as file_handle:
-        header = list()
+        header = []
         for line in file_handle:
             if line.startswith("#"):
                 header.append(line)
