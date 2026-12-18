@@ -2,28 +2,29 @@
 import argparse
 import glob
 import os
-import PySimpleGUI as sg
 import sys
-from tkinter import Tk
 
+from ccbr_tools.pipeline.cache import get_sif_cache_dir, get_singularity_cachedir
 from ccbr_tools.pipeline.util import (
     get_genomes_dict,
-    get_tmp_dir,
     get_hpcname,
+    get_tmp_dir,
 )
-from ccbr_tools.pipeline.cache import get_sif_cache_dir, get_singularity_cachedir
 from ccbr_tools.shell import exec_in_context
 
-from .util import get_version, renee_base, get_shared_resources_dir
 from .run import run
+from .util import get_shared_resources_dir, get_version, renee_base
 
 # TODO: get rid of  all the global variables
 # TODO: let's use a tmp dir and put these files there instead. see for inspiration:https://github.com/CCBR/RENEE/blob/16d13dca1d5f0f43c7dfda379efb882a67635d17/tests/test_cache.py#L14-L28
-global FILES_TO_DELETE
-FILES_TO_DELETE = list()
+FILES_TO_DELETE = []
 
 
 def launch_gui(sub_args, debug=True):
+    # Deferred import: PySimpleGUI opens a network socket at import time,
+    # so importing here avoids ResourceWarning on non-GUI commands.
+    import PySimpleGUI as sg
+
     # get drop down genome+annotation options
     jsons = get_genomes_dict(repo_base=renee_base, error_on_warnings=True)
     genome_annotation_combinations = list(jsons.keys())
@@ -243,6 +244,9 @@ def launch_gui(sub_args, debug=True):
 
 
 def copy_to_clipboard(string):
+    # Deferred import: only needed when GUI clipboard feature is used.
+    from tkinter import Tk
+
     r = Tk()
     r.withdraw()
     r.clipboard_clear()

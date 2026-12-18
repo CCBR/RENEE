@@ -160,3 +160,7 @@ site/
 # other
 
 **/.koparde*
+plans/
+# pixi environments
+.pixi/*
+!.pixi/config.toml

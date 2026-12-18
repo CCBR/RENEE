@@ -1,9 +1,29 @@
 ## RENEE development version
 
-- Fix RSEM failure with custom references containing short sequences (e.g., HPV-integrated genomes) by removing incompatible STAR alignment parameters (`--alignEndsProtrude` and `--peOverlapNbasesMin`), which caused reads to protrude beyond transcript boundaries. (#261, @kelly-sovacool)
-- Added more memory to rule `validator` (#263, @samarth8392)
+- New `--star-no-protrude` option for `renee run` to omit the STAR parameters `--alignEndsProtrude 10 ConcordantPair` and `--peOverlapNbasesMin 10`. Use this if RSEM fails because reads protrude beyond transcript boundaries, e.g. with custom references containing very short transcripts such as HPV genomes. The default STAR alignment behavior is unchanged. (#261, @kelly-sovacool)
+
+## RENEE 2.7.7
+
+- Improve reliability and UX for reruns and student-partition usage: (#288, #289, #291, @kopardev)
+  - Fix permissions when initializing output directories by normalizing copied resource permissions to be owner-writable/traversable (equivalent behavior to `chmod -R u+wX` on copied resources), preventing `PermissionError` when updating copied config files such as `config/cluster.json`.
+  - Add partition-aware cluster limit enforcement for known partitions (currently Biowulf `student`), capping per-rule walltime/CPU requests in `cluster.json` to avoid scheduler rejections.
+  - Add `--max-jobs` for `renee run` to control Snakemake SLURM fan-out; defaults to `10` for `--partition student` and `100` otherwise, with explicit user override taking priority.
+  - Remove hardcoded Snakemake `-j 500` from the runner path and propagate dynamic max-jobs through CLI → run orchestration → wrapper submission.
+  - Improve terminal messaging with clearer phase banners, resolved run-parameter summary, labeled submission command/log paths, and post-submission monitoring hints.
+  - Fix Python 3.12 regex escape warnings in `setup.py` by converting regex literals to raw strings.
+
+## RENEE 2.7.6
+
+- Fix `ModuleNotFoundError: No module named 'rpds.rpds'` when running on Python 3.12. Upgraded `ccbr_tools` to v0.5.3 which includes a lazy-import fix for `cffconvert`. (#282, CCBR/Tools#182)
+
+## RENEE 2.7.5
+
+- Fix `ResourceWarning: unclosed <socket>` from PySimpleGUI being imported at module level. (#276, @kelly-sovacool, @copilot)
+
+- Added more memory to rule `validator`. (#263, @samarth8392)
 - New `--time` option for `renee run` and `renee build` to override the default SLURM walltime. (#269, @kelly-sovacool)
   - Also fix bug where `--partition` was not being propagated to the sbatch call.
+- Documentation improvements: fix the jobby output filename and formatting problems. (#274, @kelly-sovacool)
 
 ## RENEE 2.7.4
 

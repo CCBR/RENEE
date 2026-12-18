@@ -1,10 +1,9 @@
 #!/usr/bin/env python
-import sys
-import collections
-import gzip
-import HTSeq
 import functools
+import gzip
 import sys
+
+import HTSeq
 
 
 def get_open_func(filename):
@@ -14,7 +13,7 @@ def get_open_func(filename):
 def retrieve_header(in_filename):
     open_func = get_open_func(in_filename)
     with open_func(in_filename) as file_handle:
-        header = list()
+        header = []
         for line in file_handle:
             if line.startswith("#"):
                 header.append(line)
@@ -84,8 +83,8 @@ def repair_gtf(in_filename, out_filename, debug=False):
 
 if __name__ == "__main__":
     if "snakemake" in locals() or "snakemake" in globals():
-        in_filename = snakemake.input.gtf
-        out_filename = snakemake.output.gtf
+        in_filename = snakemake.input.gtf  # noqa: F821
+        out_filename = snakemake.output.gtf  # noqa: F821
     else:
         in_filename = sys.argv[1]
         out_filename = sys.argv[2]

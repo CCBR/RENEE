@@ -1,5 +1,7 @@
-from __future__ import print_function
-import sys, os, zipfile, glob
+import glob
+import os
+import sys
+import zipfile
 
 
 def get_max_read_length(f):
@@ -10,7 +12,7 @@ def get_max_read_length(f):
     line = list(
         filter(
             lambda x: x.startswith(b"Sequence length"),
-            list(map(lambda x: x.strip(), fastqc_data.readlines())),
+            [x.strip() for x in fastqc_data.readlines()],
         )
     )[0]
 

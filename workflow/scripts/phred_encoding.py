@@ -1,9 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: UTF-8 -*-
 
-from __future__ import print_function, division
-import sys
 import gzip
+import sys
 from argparse import ArgumentParser
 
 # Constants for Phred encoding detection
@@ -23,7 +22,7 @@ def usage(message="", exitcode=0):
         message: Optional error message to display
         exitcode: Exit code to use (0 for help, 1 for error)
     """
-    print("Usage: python {} fastq_file".format(sys.argv[0]))
+    print(f"Usage: python {sys.argv[0]} fastq_file")
     if message:
         print(message)
     sys.exit(exitcode)
@@ -89,7 +88,6 @@ def main(filename):
         str: "33" for Phred+33 encoding, "64" for Phred+64 encoding
     """
     handle = reader(filename)
-    encoding = None
     min_ascii_seen = None
     quality_lines_checked = 0
 
@@ -107,9 +105,10 @@ def main(filename):
 
                 # Track minimum ASCII value
                 line_min_ascii = get_min_ascii_in_string(line)
-                if line_min_ascii is not None:
-                    if min_ascii_seen is None or line_min_ascii < min_ascii_seen:
-                        min_ascii_seen = line_min_ascii
+                if line_min_ascii is not None and (
+                    min_ascii_seen is None or line_min_ascii < min_ascii_seen
+                ):
+                    min_ascii_seen = line_min_ascii
 
                 quality_lines_checked += 1
                 if quality_lines_checked >= MAX_QUALITY_LINES_TO_CHECK:

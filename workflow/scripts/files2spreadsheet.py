@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: UTF-8 -*-
-from __future__ import print_function
+import os
+import sys
+
 import pandas as pd
 import xlsxwriter
-import sys
-import os
 
 
 def reader(filename, subset=[], skip="#", **kwargs):
@@ -121,13 +121,13 @@ def excel_writer(files, spreadsheet="test.xlsx"):
 
     # Create a spreadsheet from the contents of each file
     for file in files:
-        print("Reading in {}".format(file))
+        print(f"Reading in {file}")
         df = reader(file)
         sheet = os.path.splitext(os.path.basename(file))[0]
         try:
             # Sheet name cannot exceed 31 characters in length
             df.to_excel(writer, sheet_name=sheet, index=False, freeze_panes=(1, 0))
-        except xlsxwriter.exceptions.InvalidWorksheetName as e:
+        except xlsxwriter.exceptions.InvalidWorksheetName:
             df.to_excel(writer, sheet_name=sheet[:31], index=False, freeze_panes=(1, 0))
 
     writer.save()

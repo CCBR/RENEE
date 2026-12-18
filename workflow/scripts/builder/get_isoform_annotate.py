@@ -2,12 +2,15 @@ import sys
 
 unknown = '"Unknown";'
 
+with open(sys.argv[1]) as fh:
+    gtf_lines = [x.strip().split("\t") for x in fh]
+
 for i in list(
     filter(
         lambda x: x[2] == "transcript",
         filter(
             lambda x: not x[0].startswith("#"),
-            list(map(lambda x: x.strip().split("\t"), open(sys.argv[1]).readlines())),
+            gtf_lines,
         ),
     )
 ):
@@ -31,10 +34,5 @@ for i in list(
         transcript_name = transcript_id
     if gene_name == unknown and gene_id != unknown:
         gene_name = gene_id
-    s = "%s  %s  %s  %s" % (
-        transcript_id[:-1],
-        transcript_name[:-1],
-        gene_id[:-1],
-        gene_name[:-1],
-    )
+    s = f"{transcript_id[:-1]}  {transcript_name[:-1]}  {gene_id[:-1]}  {gene_name[:-1]}"
     print(s)

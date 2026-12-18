@@ -12,40 +12,48 @@ Example:
 """
 
 # Python standard library
-from shutil import copy
+# 3rd party imports from pypi
+import argparse
 import json
 import os
 import subprocess
 import sys
 import textwrap
+from shutil import copy
 
-# 3rd party imports from pypi
-import argparse
+from ccbr_tools.pipeline.cache import get_sif_cache_dir, image_cache
 from ccbr_tools.pipeline.util import (
+    _cp_r_safe_,
+    check_python_version,
+    get_genomes_list,
     get_hpcname,
     get_tmp_dir,
-    get_genomes_list,
-    check_python_version,
-    _cp_r_safe_,
 )
-from ccbr_tools.pipeline.cache import get_sif_cache_dir, image_cache
+
+from .conditions import fatal
+from .dryrun import dryrun
+from .orchestrate import orchestrate
 
 # local imports
 from .run import run
-from .dryrun import dryrun
-from .conditions import fatal
-from .util import renee_base, get_version, update_cluster_partition, update_cluster_time
-from .orchestrate import orchestrate
+from .util import (
+    enforce_partition_limits,
+    get_version,
+    renee_base,
+    update_cluster_partition,
+    update_cluster_time,
+)
 
 # Lazy import GUI to avoid hard dependency on tkinter during CLI-only usage/tests
 try:
     from .gui import launch_gui
 except Exception as exc:
+    _gui_import_error = exc
 
     def launch_gui(*args, **kwargs):  # type: ignore
         raise RuntimeError(
             "GUI dependencies are missing (requires tkinter). Install tkinter to use the GUI."
-        ) from exc
+        ) from _gui_import_error
 
 
 # Pipeline Metadata and globals
@@ -106,17 +114,25 @@ def permissions(parser, filename, *args, **kwargs):
     """
     if not os.path.exists(filename):
         parser.error(
-            "File '{}' does not exists! Failed to provide valid input.".format(filename)
+            f"File '{filename}' does not exists! Failed to provide valid input."
         )
 
     if not os.access(filename, *args, **kwargs):
         parser.error(
-            "File '{}' exists, but cannot read file due to permissions!".format(
-                filename
-            )
+            f"File '{filename}' exists, but cannot read file due to permissions!"
         )
 
     return filename
+
+
+def positive_int(value):
+    """Argparse type validator for positive integer options."""
+    ivalue = int(value)
+    if ivalue <= 0:
+        raise argparse.ArgumentTypeError(
+            f"Invalid value '{value}': expected a positive integer"
+        )
+    return ivalue
 
 
 def check_cache(parser, cache, *args, **kwargs):
@@ -136,31 +152,27 @@ def check_cache(parser, cache, *args, **kwargs):
     elif os.path.isfile(cache):
         # Cache directory exists as file, raise error
         parser.error(
-            """\n\t\x1b[6;37;41mFatal: Failed to provided a valid singularity cache!\x1b[0m
+            f"""\n\t\x1b[6;37;41mFatal: Failed to provided a valid singularity cache!\x1b[0m
         The provided --singularity-cache already exists on the filesystem as a file.
-        Please run {} again with a different --singularity-cache location.
-        """.format(
-                sys.argv[0]
-            )
+        Please run {sys.argv[0]} again with a different --singularity-cache location.
+        """
         )
-    elif os.path.isdir(cache):
-        # Provide cache exists as directory
-        # Check that the user owns the child cache directory
-        # May revert to os.getuid() if user id is not sufficient
-        if (
-            os.path.exists(os.path.join(cache, "cache"))
-            and os.stat(os.path.join(cache, "cache")).st_uid != os.getuid()
-        ):
-            # User does NOT own the cache directory, raise error
-            parser.error(
-                """\n\t\x1b[6;37;41mFatal: Failed to provided a valid singularity cache!\x1b[0m
+    # Provide cache exists as directory
+    # Check that the user owns the child cache directory
+    # May revert to os.getuid() if user id is not sufficient
+    elif (
+        os.path.isdir(cache)
+        and os.path.exists(os.path.join(cache, "cache"))
+        and os.stat(os.path.join(cache, "cache")).st_uid != os.getuid()
+    ):
+        # User does NOT own the cache directory, raise error
+        parser.error(
+            f"""\n\t\x1b[6;37;41mFatal: Failed to provided a valid singularity cache!\x1b[0m
                 The provided --singularity-cache already exists on the filesystem with a different owner.
                 Singularity strictly enforces that the cache directory is not shared across users.
-                Please run {} again with a different --singularity-cache location.
-                """.format(
-                    sys.argv[0]
-                )
-            )
+                Please run {sys.argv[0]} again with a different --singularity-cache location.
+                """
+        )
 
     return cache
 
@@ -177,7 +189,7 @@ def unlock(sub_args):
     outdir = sub_args.output
 
     try:
-        unlock_output = subprocess.check_output(
+        subprocess.check_output(
             ["snakemake", "--unlock", "--cores", "1", "--configfile=config.json"],
             cwd=outdir,
             stderr=subprocess.STDOUT,
@@ -186,7 +198,7 @@ def unlock(sub_args):
         subprocess.CalledProcessError
     ) as e:  # TODO: why capture this exception at all?
         # Unlocking process returned a non-zero exit code
-        sys.exit("{}\n{}".format(e, e.output))
+        sys.exit(f"{e}\n{e.output}")
 
     print("Successfully unlocked the pipeline's working directory!")
 
@@ -238,40 +250,35 @@ def _configure(sub_args, filename, git_repo):
         Path to renee github repository installation
     """
     # Save config to output directory
-    print("\nGenerating config file in '{}'... ".format(filename), end="")
+    print(f"\nGenerating config file in '{filename}'... ", end="")
     # Resolves if an image needs to be pulled from an OCI registry or
     # a local SIF generated from the renee cache subcommand exists
     sif_config = image_cache(sub_args, {})
     # Creates config file /path/to/output/config/build.yml
     with open(filename, "w") as fh:
-        fh.write('GENOME: "{}"\n'.format(sub_args.ref_name))
+        fh.write(f'GENOME: "{sub_args.ref_name}"\n')
         fh.write(
-            'REFFA: "{}"\n'.format(
-                os.path.join(sub_args.output, os.path.basename(sub_args.ref_fa))
-            )
+            f'REFFA: "{os.path.join(sub_args.output, os.path.basename(sub_args.ref_fa))}"\n'
         )
         fh.write(
-            'GTFFILE: "{}"\n'.format(
-                os.path.join(sub_args.output, os.path.basename(sub_args.ref_gtf))
-            )
+            f'GTFFILE: "{os.path.join(sub_args.output, os.path.basename(sub_args.ref_gtf))}"\n'
         )
-        fh.write('GTFVER: "{}"\n'.format(sub_args.gtf_ver))
-        fh.write('OUTDIR: "{}"\n'.format(sub_args.output))
-        fh.write('SCRIPTSDIR: "{}/workflow/scripts/builder"\n'.format(sub_args.output))
-        fh.write('BUILD_HOME: "{}"\n'.format(git_repo))
-        fh.write('SMALL_GENOME: "{}"\n'.format(sub_args.small_genome))
-        fh.write('TMP_DIR: "{}"\n'.format(sub_args.tmp_dir))
-        fh.write('SHARED_RESOURCES: "{}"\n'.format(sub_args.shared_resources))
+        fh.write(f'GTFVER: "{sub_args.gtf_ver}"\n')
+        fh.write(f'OUTDIR: "{sub_args.output}"\n')
+        fh.write(f'SCRIPTSDIR: "{sub_args.output}/workflow/scripts/builder"\n')
+        fh.write(f'BUILD_HOME: "{git_repo}"\n')
+        fh.write(f'SMALL_GENOME: "{sub_args.small_genome}"\n')
+        fh.write(f'TMP_DIR: "{sub_args.tmp_dir}"\n')
+        fh.write(f'SHARED_RESOURCES: "{sub_args.shared_resources}"\n')
         # fh.write('READLENGTHS:\n')
         # read_lengths = ['50', '75', '100', '125', '150']
         # for rl in read_lengths:
         #     fh.write('  - {}\n'.format(rl))
         # Add singularity images URIs or local SIFs
         # Converts a nested json file to yaml format
-        for k in sif_config.keys():
-            fh.write("{}: \n".format(k))
-            for tag, uri in sif_config[k].items():
-                fh.write('  {}: "{}"\n'.format(tag, uri))
+        for k in sif_config:
+            fh.write(f"{k}: \n")
+            fh.writelines(f'  {tag}: "{uri}"\n' for tag, uri in sif_config[k].items())
     print("Done!")
 
 
@@ -296,10 +303,12 @@ def configure_build(sub_args, git_repo, output_path):
 
     elif os.path.exists(output_path) and os.path.isfile(output_path):
         # Provided Path for pipeline output directory exists as file
-        raise OSError("""\n\tFatal: Failed to create provided pipeline output directory!
+        raise OSError(
+            f"""\n\tFatal: Failed to create provided pipeline output directory!
         User provided --output PATH already exists on the filesystem as a file.
-        Please run {} again with a different --output PATH.
-        """.format(sys.argv[0]))
+        Please run {sys.argv[0]} again with a different --output PATH.
+        """
+        )
 
     # Copy over templates are other required resources, overwriting if they exist
     _cp_r_safe_(
@@ -311,6 +320,9 @@ def configure_build(sub_args, git_repo, output_path):
     # If a partition was provided, update the copied cluster.json default partition
     if hasattr(sub_args, "partition") and sub_args.partition:
         update_cluster_partition(
+            output_path, sub_args.partition, context="after build configuration"
+        )
+        enforce_partition_limits(
             output_path, sub_args.partition, context="after build configuration"
         )
     if hasattr(sub_args, "time") and sub_args.time:
@@ -352,11 +364,13 @@ def build(sub_args):
     )
 
     # Add any additional bindpaths
-    if sub_args.shared_resources:
-        # Check if shared resource path
-        # needs to be added to bindlist
-        if not sub_args.shared_resources in additional_bind_paths:
-            additional_bind_paths.append(sub_args.shared_resources)
+    # Check if shared resource path
+    # needs to be added to bindlist
+    if (
+        sub_args.shared_resources
+        and sub_args.shared_resources not in additional_bind_paths
+    ):
+        additional_bind_paths.append(sub_args.shared_resources)
 
     additional_bind_paths = ",".join(additional_bind_paths)
 
@@ -443,24 +457,26 @@ def cache(sub_args):
         os.makedirs(sif_cache)
     elif os.path.exists(sif_cache) and os.path.isfile(sif_cache):
         # Provided Path for pipeline output directory exists as file
-        raise OSError("""\n\tFatal: Failed to create provided sif cache directory!
+        raise OSError(
+            f"""\n\tFatal: Failed to create provided sif cache directory!
         User provided --sif-cache PATH already exists on the filesystem as a file.
-        Please {} cache again with a different --sif-cache PATH.
-        """.format(sys.argv[0]))
+        Please {sys.argv[0]} cache again with a different --sif-cache PATH.
+        """
+        )
 
     # Check if local SIFs already exist on the filesystem
     with open(images, "r") as fh:
         data = json.load(fh)
 
     pull = []
-    for image, uri in data["images"].items():
+    for uri in data["images"].values():
         sif = os.path.join(
             sif_cache, "{}.sif".format(os.path.basename(uri).replace(":", "_"))
         )
         if not os.path.exists(sif):
             # If local sif does not exist on in cache, print warning
             # and default to pulling from URI in config/containers/images.json
-            print('Image will be pulled from "{}".'.format(uri), file=sys.stderr)
+            print(f'Image will be pulled from "{uri}".', file=sys.stderr)
             pull.append(uri)
 
     if not pull:
@@ -476,9 +492,9 @@ def cache(sub_args):
                 "sbatch --parsable -J pl:cache --time=10:00:00 --mail-type=BEGIN,END,FAIL "
                 + str(os.path.join(RENEE_PATH, "resources", "cacher"))
                 + " slurm "
-                + " -s '{}' ".format(sif_cache)
+                + f" -s '{sif_cache}' "
                 + " -i '{}' ".format(",".join(pull))
-                + " -t '{0}/{1}/.singularity/' ".format(sif_cache, username),
+                + f" -t '{sif_cache}/{username}/.singularity/' ",
                 cwd=sif_cache,
                 shell=True,
                 stderr=subprocess.STDOUT,
@@ -487,9 +503,7 @@ def cache(sub_args):
 
             masterjob.communicate()
             print(
-                "RENEE reference cacher submitted master job with exit-code: {}".format(
-                    masterjob.returncode
-                )
+                f"RENEE reference cacher submitted master job with exit-code: {masterjob.returncode}"
             )
 
 
@@ -519,11 +533,13 @@ def genome_options(parser, user_option, prebuilt):
     # a list of genomes (files) in config/genomes/*.json
     elif user_option not in prebuilt:
         # User did NOT provide a valid choice
-        parser.error("""provided invalid choice, '{}', to --genome argument!\n
+        parser.error(
+            f"""provided invalid choice, '{user_option}', to --genome argument!\n
         Choose from one of the following pre-built genome options: \n
-        \t{}\n
+        \t{prebuilt}\n
         or supply a custom reference genome JSON file generated from renee build.
-        """.format(user_option, prebuilt))
+        """
+        )
 
     return user_option
 
@@ -544,16 +560,13 @@ def parsed_arguments(name, description):
     """
     # Add styled name and description
     c = Colors
-    styled_name = "{0}RENEE{1}".format(c.bold, c.end)
-    description = "{0}{1}{2}".format(c.bold, description, c.end)
+    description = f"{c.bold}{description}{c.end}"
 
     # Create a top-level parser
     parser = argparse.ArgumentParser(prog="renee", description=description)
 
     # Adding Version information
-    parser.add_argument(
-        "--version", action="version", version="renee {}".format(__version__)
-    )
+    parser.add_argument("--version", action="version", version=f"renee {__version__}")
     # Create sub-command parser
     subparsers = parser.add_subparsers(help="List of available sub-commands")
 
@@ -563,7 +576,8 @@ def parsed_arguments(name, description):
     # Here is a work around to create more useful help message for named
     # options that are required! Please note: if a required arg is added the
     # description below should be updated (i.e. update usage and add new option)
-    required_run_options = textwrap.dedent("""
+    required_run_options = textwrap.dedent(
+        """
         {1}{0} {3}run{4}: {1} Runs the data-processing and quality-control pipeline.{4}
 
         {1}{2}Synopsis:{4}
@@ -571,6 +585,7 @@ def parsed_arguments(name, description):
                               [--small-rna] [--star-2-pass-basic] \\
                               [--dry-run] [--mode {{slurm, local}}] \\
                               [--partition PARTITION] \
+                              [--max-jobs MAX_JOBS] \
                               [--time TIME] \
                               [--shared-resources SHARED_RESOURCES] \\
                               [--singularity-cache SINGULARITY_CACHE] \\
@@ -723,6 +738,12 @@ def parsed_arguments(name, description):
                                                                 Common formats include HH:MM:SS and D-HH:MM:SS.
                                                                     Example: --time 12:00:00
 
+                    --max-jobs MAX_JOBS
+                                                                Maximum number of concurrent Snakemake jobs submitted
+                                                                to SLURM. If not provided, defaults to 10 for
+                                                                partition=student, otherwise defaults to 100.
+                                                                    Example: --max-jobs 25
+
           --create-nidap-folder
                                 Create folder called "NIDAP" with file to-be-moved back to NIDAP
                                 This makes it convenient to move only this folder (called NIDAP)
@@ -752,7 +773,8 @@ def parsed_arguments(name, description):
         {1}{2}Misc Options:{4}
           -h, --help            Show usage information, help message, and exit.
                                   Example: --help
-        """.format("renee", c.bold, c.url, c.italic, c.end))
+        """.format("renee", c.bold, c.url, c.italic, c.end)
+    )
 
     # Display example usage in epilog
     run_epilog = textwrap.dedent(
@@ -988,6 +1010,15 @@ def parsed_arguments(name, description):
         help="SLURM walltime (for example: 4-00:00:00 or 12:00:00). If not provided, defaults to time specified in config/cluster.json",
     )
 
+    # Maximum number of concurrent jobs submitted by Snakemake to SLURM
+    subparser_run.add_argument(
+        "--max-jobs",
+        type=positive_int,
+        required=False,
+        default=None,
+        help="Maximum number of concurrent Snakemake jobs submitted to SLURM. If not provided, defaults to 10 for partition=student, otherwise 100.",
+    )
+
     # Number of threads for the
     # pipeline's main process
     # This is only applicable for
@@ -1003,7 +1034,8 @@ def parsed_arguments(name, description):
     # Here is a work around to create more useful help message for named
     # options that are required! Please note: if a required arg is added the
     # description below should be updated (i.e. update usage and add new option)
-    required_build_options = textwrap.dedent("""
+    required_build_options = textwrap.dedent(
+        """
         {1}{0} {3}build{4}: {1}Builds reference files for the pipeline.{4}
 
         {1}{2}Synopsis:{4}
@@ -1142,7 +1174,8 @@ def parsed_arguments(name, description):
         {1}{2}Misc Options:{4}
           -h, --help          Show usage information, help message, and exit.
                                 Example: --help
-        """.format("renee", c.bold, c.url, c.italic, c.end))
+        """.format("renee", c.bold, c.url, c.italic, c.end)
+    )
 
     # Display example usage in epilog
     build_epilog = textwrap.dedent(
@@ -1332,7 +1365,8 @@ def parsed_arguments(name, description):
     # Here is a work around to create more useful help message for named
     # options that are required! Please note: if a required arg is added the
     # description below should be updated (i.e. update usage and add new option)
-    required_unlock_options = textwrap.dedent("""\
+    required_unlock_options = textwrap.dedent(
+        """\
         {1}{0} {3}unlock{4}: {1}Unlocks a previous output directory.{4}
 
         {1}{2}Synopsis:{4}
@@ -1361,10 +1395,12 @@ def parsed_arguments(name, description):
         {1}{2}Misc Options:{4}
           -h, --help            Show usage information and exit.
                                   Example: --help
-        """.format("renee", c.bold, c.url, c.italic, c.end))
+        """.format("renee", c.bold, c.url, c.italic, c.end)
+    )
 
     # Display example usage in epilog
-    unlock_epilog = textwrap.dedent("""\
+    unlock_epilog = textwrap.dedent(
+        """\
         {2}{3}Example:{4}
           # Step 1.) Grab an interactive node,
           # do not run on head node and add
@@ -1378,7 +1414,8 @@ def parsed_arguments(name, description):
 
         {2}{3}Version:{4}
           {1}
-        """.format("renee", __version__, c.bold, c.url, c.end))
+        """.format("renee", __version__, c.bold, c.url, c.end)
+    )
 
     # Suppressing help message of required args to overcome no sub-parser named groups
     subparser_unlock = subparsers.add_parser(
@@ -1406,7 +1443,8 @@ def parsed_arguments(name, description):
     # Here is a work around to create more useful help message for named
     # options that are required! Please note: if a required arg is added the
     # description below should be updated (i.e. update usage and add new option)
-    required_cache_options = textwrap.dedent("""\
+    required_cache_options = textwrap.dedent(
+        """\
         {1}{0} {3}cache{4}: {1}Cache software containers locally.{4}
 
         {1}{2}Synopsis:{4}
@@ -1447,10 +1485,12 @@ def parsed_arguments(name, description):
         {1}{2}Misc Options:{4}
           -h, --help            Show usage information and exits.
                                   Example: --help
-        """.format("renee", c.bold, c.url, c.italic, c.end))
+        """.format("renee", c.bold, c.url, c.italic, c.end)
+    )
 
     # Display example usage in epilog
-    cache_epilog = textwrap.dedent("""\
+    cache_epilog = textwrap.dedent(
+        """\
         {2}Example:{3}
           # Step 1.) Grab an interactive node,
           # do not run on head node and add
@@ -1470,7 +1510,8 @@ def parsed_arguments(name, description):
 
         {2}Version:{3}
           {1}
-        """.format("renee", __version__, c.bold, c.end))
+        """.format("renee", __version__, c.bold, c.end)
+    )
 
     # Suppressing help message of required args
     # to overcome no sub-parser named groups
@@ -1540,7 +1581,7 @@ def main():
     args = parsed_arguments(name=_name, description=_description)
 
     # Display version information
-    print("RENEE ({})".format(__version__))
+    print(f"RENEE ({__version__})")
 
     # Mediator method to call sub-command's set handler function
     args.func(args)

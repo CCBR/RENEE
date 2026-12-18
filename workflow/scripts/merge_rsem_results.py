@@ -1,7 +1,8 @@
-from __future__ import print_function
-from os.path import join
+import os
+import sys
 from functools import reduce
-import os, sys
+from os.path import join
+
 import pandas as pd
 
 
@@ -10,7 +11,7 @@ def Counts(fpattern, searchpath, anno, ftype, mycols):
     Get each samples FPKM values from RSEMs *.RSEM.genes.results and *.RSEM.isoform.results
     """
     # Collect RSEM Results
-    files = sorted(list(filter(lambda x: fpattern in x, os.listdir(searchpath))))
+    files = sorted(filter(lambda x: fpattern in x, os.listdir(searchpath)))
     # print(files)
     for col in ["expected_count", "TPM", "FPKM"]:
         dflist = []
@@ -32,10 +33,8 @@ if __name__ == "__main__":
     # Parse Args
     if len(sys.argv) != 4:
         print(os.path.basename(__file__) + ": Fail to provide all required arguments!")
-        exit(
-            "USAGE: python {} /path/to/annotate.genes.txt /path/to/rsem/genecounts/ /path/to/isoformcounts/".format(
-                sys.argv[0]
-            )
+        sys.exit(
+            f"USAGE: python {sys.argv[0]} /path/to/annotate.genes.txt /path/to/rsem/genecounts/ /path/to/isoformcounts/"
         )
 
     ens2genefile = sys.argv[1]

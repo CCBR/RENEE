@@ -4,7 +4,6 @@
 # j1=`python sum_lists.py $i1 $k|sed "s/ //g"`
 # echo -e "$a1\t$d\t$a\t$f\t$b\t$c\t$g\t$h\t$i1\t$j1"
 # done< genes.ref.bed|head
-import sys
 
 
 def add2all(a, b):
@@ -21,25 +20,24 @@ def sum_lists(a, b):
     return ",".join([str(int(a) + int(b)) for a, b in zip(lst1, lst2)]) + ","
 
 
-tid2genename = {
-    a[0]: a[1]
-    for a in map(
-        lambda x: x.strip().split("  "), open("annotate.isoforms.txt").readlines()
-    )
-}
+with open("annotate.isoforms.txt") as fh:
+    tid2genename = {a[0]: a[1] for a in (x.strip().split("  ") for x in fh)}
 
-for l in map(lambda x: x.strip().split("\t"), open("genes.ref.bed").readlines()):
+with open("genes.ref.bed") as fh:
+    bed_lines = [x.strip().split("\t") for x in fh]
+
+for line in bed_lines:
     newl = []
-    newl.append(tid2genename['"' + l[3] + '"'].strip('"'))
-    newl.append(l[3])
-    newl.append(l[0])
-    newl.append(l[5])
-    newl.append(l[1])
-    newl.append(l[2])
-    newl.append(l[6])
-    newl.append(l[7])
-    newl.append(l[9])
-    lst = add2all(l[11], l[1])
+    newl.append(tid2genename['"' + line[3] + '"'].strip('"'))
+    newl.append(line[3])
+    newl.append(line[0])
+    newl.append(line[5])
+    newl.append(line[1])
+    newl.append(line[2])
+    newl.append(line[6])
+    newl.append(line[7])
+    newl.append(line[9])
+    lst = add2all(line[11], line[1])
     newl.append(lst)
-    newl.append(sum_lists(l[10], lst))
+    newl.append(sum_lists(line[10], lst))
     print("\t".join(newl))

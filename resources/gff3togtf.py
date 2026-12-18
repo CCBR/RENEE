@@ -14,15 +14,13 @@ Purpose:
     for each gene and other required functionality.
 """
 
-from __future__ import print_function, division
-import re
 import argparse
+import re
 
 
 def readGff3(inputName):
-    f = open(inputName, "r")
-    inputData = f.readlines()
-    f.close()
+    with open(inputName) as f:
+        inputData = f.readlines()
     inputData = [row.strip().split("\t") for row in inputData]
     header = [row[0] for row in inputData if row[0].startswith("#")]
     inputData = [row for row in inputData if not row[0].startswith("#")]
@@ -147,9 +145,8 @@ def makeGTF(header, inputData):
 
 
 def writeGTF(GTF, outputName):
-    f = open(outputName, "w")
-    f.write("\n".join(GTF))
-    f.close()
+    with open(outputName, "w") as f:
+        f.write("\n".join(GTF))
 
 
 if __name__ == "__main__":

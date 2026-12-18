@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 
 # Python standard library
-from __future__ import print_function
-import sys, re, csv
+import re
+import sys
 
 _help = """clean_gtf.py: Takes a gtf file from agat_convert_sp_gff2gtf.pl
 to add extra required fields in the 9th column containing key,
@@ -70,13 +70,12 @@ def replace_nested_quotes(line, find_char='"', replace_char=""):
             inside_quotes = False
             quote_count = 0
 
-        if inside_quotes:
-            # Fix evil mistakes of the past,
-            # replace reserved delimiter with
-            # another character, let's use a
-            # url encoding of the character
-            if curr_char == find_char and quote_count > 1:
-                curr_char = replace_char
+        # Fix evil mistakes of the past,
+        # replace reserved delimiter with
+        # another character, let's use a
+        # url encoding of the character
+        if inside_quotes and curr_char == find_char and quote_count > 1:
+            curr_char = replace_char
 
         # Add the existing/converted character
         fixed += curr_char
@@ -109,13 +108,12 @@ def url_escape_inside_quotes(line, delimiter=";", url_encoding="%3B"):
                 inside_quotes = False
                 quote_count = 0
 
-        if inside_quotes:
-            # Fix evil mistakes of the past,
-            # replace reserved delimiter with
-            # another character, let's use a
-            # url encoding of the character
-            if c == delimiter:
-                c = url_encoding
+        # Fix evil mistakes of the past,
+        # replace reserved delimiter with
+        # another character, let's use a
+        # url encoding of the character
+        if inside_quotes and c == delimiter:
+            c = url_encoding
 
         # Add the existing/converted character
         fixed += c
@@ -217,7 +215,7 @@ def formatted(metadata):
     """
     out = ""
     for k, v in metadata.items():
-        out += '{} "{}"; '.format(k, v)
+        out += f'{k} "{v}"; '
     out = out.rstrip(" ")
     return out
 
@@ -225,7 +223,7 @@ def formatted(metadata):
 def main():
     if len(sys.argv) != 2:
         print(_help)
-        print("Usage: python {} genes.gtf > clean.gtf".format(sys.argv[0]))
+        print(f"Usage: python {sys.argv[0]} genes.gtf > clean.gtf")
         print("Error: failed to provide all positional arguments!", file=sys.stderr)
         sys.exit(1)
 
