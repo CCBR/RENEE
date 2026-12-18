@@ -63,9 +63,6 @@ def write_qualimap_info(args):
         for geneId, exons in exons_dict.items():
             print(f"Processing {geneId}")
 
-            if len(exons) == 0:
-                continue
-
             biotypes = ["gene_type", "gene_biotype"]
             biotype = None
             for biotype_str in biotypes:
