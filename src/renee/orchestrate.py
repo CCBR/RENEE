@@ -115,7 +115,7 @@ def orchestrate(
         # Look into later: it maybe worth replacing Popen subprocess with a direct
         # snakemake API call: https://snakemake.readthedocs.io/en/stable/api_reference/snakemake.html
         # Create log file for pipeline
-        logfh = open(os.path.join(outdir, "logfiles", "snakemake.log"), "w")
+        logfh = open(os.path.join(outdir, "logfiles", "snakemake.log"), "w")  # noqa: SIM115
         masterjob = subprocess.Popen(
             [
                 "snakemake",
@@ -143,7 +143,7 @@ def orchestrate(
         #    2>&1| tee -a $R/Reports/snakemake.log
 
         # Create log file for master job information
-        logfh = open(os.path.join(outdir, "logfiles", "master.log"), "w")
+        logfh = open(os.path.join(outdir, "logfiles", "master.log"), "w")  # noqa: SIM115
         # submission_script for renee run is /path/to/output/resources/runner
         # submission_script for renee build is /path/to/output/resources/builder
         cmdlist = [

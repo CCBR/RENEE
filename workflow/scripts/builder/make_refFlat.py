@@ -20,14 +20,13 @@ def sum_lists(a, b):
     return ",".join([str(int(a) + int(b)) for a, b in zip(lst1, lst2)]) + ","
 
 
-tid2genename = {
-    a[0]: a[1]
-    for a in map(
-        lambda x: x.strip().split("  "), open("annotate.isoforms.txt").readlines()
-    )
-}
+with open("annotate.isoforms.txt") as fh:
+    tid2genename = {a[0]: a[1] for a in (x.strip().split("  ") for x in fh)}
 
-for line in map(lambda x: x.strip().split("\t"), open("genes.ref.bed").readlines()):
+with open("genes.ref.bed") as fh:
+    bed_lines = [x.strip().split("\t") for x in fh]
+
+for line in bed_lines:
     newl = []
     newl.append(tid2genename['"' + line[3] + '"'].strip('"'))
     newl.append(line[3])

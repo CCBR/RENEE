@@ -35,16 +35,12 @@ if __name__ == "__main__":
         sys.exit(1)
 
     # Get max read length of sample
-    my_read_length = int(open(readlength).readlines()[0].strip()) - 1
+    with open(readlength) as fh:
+        my_read_length = int(fh.readlines()[0].strip()) - 1
 
     # Find all STAR Indice read lengths
     star_read_lengths = sorted(
-        list(
-            map(
-                lambda x: int(re.findall(r"genes-(\d+)", x)[0]),
-                glob.glob(stardir + "*/"),
-            )
-        )
+        int(re.findall(r"genes-(\d+)", x)[0]) for x in glob.glob(stardir + "*/")
     )
 
     myrl = find_optimal_read_length(rl=my_read_length, dbrl=star_read_lengths)

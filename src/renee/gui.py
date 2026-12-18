@@ -17,8 +17,7 @@ from .util import get_shared_resources_dir, get_version, renee_base
 
 # TODO: get rid of  all the global variables
 # TODO: let's use a tmp dir and put these files there instead. see for inspiration:https://github.com/CCBR/RENEE/blob/16d13dca1d5f0f43c7dfda379efb882a67635d17/tests/test_cache.py#L14-L28
-global FILES_TO_DELETE
-FILES_TO_DELETE = list()
+FILES_TO_DELETE = []
 
 
 def launch_gui(sub_args, debug=True):

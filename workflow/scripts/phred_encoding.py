@@ -105,9 +105,10 @@ def main(filename):
 
                 # Track minimum ASCII value
                 line_min_ascii = get_min_ascii_in_string(line)
-                if line_min_ascii is not None:
-                    if min_ascii_seen is None or line_min_ascii < min_ascii_seen:
-                        min_ascii_seen = line_min_ascii
+                if line_min_ascii is not None and (
+                    min_ascii_seen is None or line_min_ascii < min_ascii_seen
+                ):
+                    min_ascii_seen = line_min_ascii
 
                 quality_lines_checked += 1
                 if quality_lines_checked >= MAX_QUALITY_LINES_TO_CHECK:

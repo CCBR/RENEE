@@ -65,7 +65,7 @@ jobs:
         run: |
           pip install \
             --extra-index-url https://PySimpleGUI.net/install \
-            .[dev,test]
+            -e '.[dev,test]'
         shell: micromamba-shell {0}
       - name: Test
         run: |

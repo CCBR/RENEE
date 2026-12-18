@@ -53,26 +53,24 @@ def test_run_error():
 
 def test_subcommands_help():
     assert all(
-        [
-            f"renee {cmd} [--help]"
-            in subprocess.run(
-                f"./bin/renee {cmd} --help",
-                capture_output=True,
-                shell=True,
-                text=True,
-            ).stdout
-            for cmd in ["run", "build", "cache", "unlock"]
-        ]
+        f"renee {cmd} [--help]"
+        in subprocess.run(
+            f"./bin/renee {cmd} --help",
+            capture_output=True,
+            shell=True,
+            text=True,
+        ).stdout
+        for cmd in ["run", "build", "cache", "unlock"]
     )
 
 
 def test_default_genome():
-    output, config = run_in_temp(renee_run)
+    output, _config = run_in_temp(renee_run)
     assert "No Genome+Annotation JSONs found" in output.stderr
 
 
 def test_genome_param():
-    output, config = run_in_temp(
+    _output, config = run_in_temp(
         f"{renee_run} --genome config/genomes/biowulf/hg19_19.json"
     )
     assert "hg19" in config["references"]["rnaseq"]["FUSIONBLACKLIST"]

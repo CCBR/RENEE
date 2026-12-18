@@ -70,6 +70,18 @@ renee = "."
 version = {file = "VERSION"}
 readme = {file = "README.md"}
 
+[tool.ruff.lint]
+# rules that would require behavior-changing edits to legacy code
+extend-ignore = [
+    "B006",    # mutable-parameter-default
+    "B008",    # function-call-in-parameter-default
+    "BLE001",  # catch-exception-or-base-exception
+    "EXE001",  # non-executable-file-with-shebang
+    "N999",    # invalid-module-name
+    "PLW1510", # subprocess-run-without-check
+    "RUF015",  # unnecessary-iterable-allocation-for-first-element
+]
+
 [tool.pixi.workspace]
 channels = ["conda-forge"]
 platforms = ["osx-arm64"]
