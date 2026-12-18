@@ -23,6 +23,15 @@ pfamily  = config['project']['pfamily']          # rnaseq
 workpath = config['project']['workpath']         # Parent Output directory
 tmpdir   = config['options']['tmp_dir']          # Temporary directory
 version  = config['project']['version']         # Workflow version
+# STAR alignment parameters that allow mates to protrude past each other.
+# These can be disabled with `renee run --star-no-protrude` for references
+# with very short transcripts (e.g. HPV), where they cause RSEM to fail.
+# See https://github.com/CCBR/RENEE/issues/260
+star_protrude_params = (
+    ""
+    if config['options'].get('star_no_protrude', False)
+    else "--alignEndsProtrude 10 ConcordantPair --peOverlapNbasesMin 10"
+)
 # Read in resource information,
 # containing information about
 # threads, mem, walltimes, etc.

@@ -583,6 +583,7 @@ def parsed_arguments(name, description):
         {1}{2}Synopsis:{4}
           $ {0} run [--help] \\
                               [--small-rna] [--star-2-pass-basic] \\
+                              [--star-no-protrude] \\
                               [--dry-run] [--mode {{slurm, local}}] \\
                               [--partition PARTITION] \
                               [--max-jobs MAX_JOBS] \
@@ -662,6 +663,16 @@ def parsed_arguments(name, description):
                                 sample two-pass basic mode. This option should not be
                                 combined with the small RNA option.
                                   Example: --star-2-pass-basic
+
+          --star-no-protrude    Do not allow alignment ends to protrude past mate
+                                starts. By default, STAR is run with
+                                '--alignEndsProtrude 10 ConcordantPair' and
+                                '--peOverlapNbasesMin 10'. This option removes these
+                                parameters. Use it if RSEM fails because reads
+                                protrude beyond transcript boundaries, e.g. with
+                                custom references containing very short transcripts
+                                such as HPV genomes.
+                                  Example: --star-no-protrude
 
         {1}{2}Orchestration options:{4}
           --dry-run             Does not execute anything. Only displays what steps in
@@ -876,6 +887,15 @@ def parsed_arguments(name, description):
     # Run STAR 2-pass-basic
     subparser_run.add_argument(
         "--star-2-pass-basic",
+        action="store_true",
+        required=False,
+        default=False,
+        help=argparse.SUPPRESS,
+    )
+
+    # Omit STAR parameters that allow mates to protrude
+    subparser_run.add_argument(
+        "--star-no-protrude",
         action="store_true",
         required=False,
         default=False,

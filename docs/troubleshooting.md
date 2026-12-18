@@ -122,3 +122,14 @@ cd /path/to/output/dir
 # And try re-dry running the pipeline
 mv .snakemake .old_snakemake
 ```
+
+### Q. Why does RSEM fail with `Fragment ... is hung over the end of transcript`?
+
+**A.** By default, RENEE runs STAR with `--alignEndsProtrude 10 ConcordantPair` and `--peOverlapNbasesMin 10`. With custom references that contain very short transcripts (for example, genomes that include HPV sequences), these parameters can produce alignments that extend beyond the end of a transcript, which RSEM rejects. Re-run the pipeline with the `--star-no-protrude` option to remove these STAR parameters (see [#260](https://github.com/CCBR/RENEE/issues/260)). Use a new output directory so that the STAR alignment steps are re-run with the new parameters.
+
+```bash
+renee run --star-no-protrude \
+    --input /path/to/*.R?.fastq.gz \
+    --output /path/to/new/output/dir \
+    --genome /path/to/custom_ref.json
+```

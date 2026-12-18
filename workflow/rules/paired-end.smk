@@ -312,6 +312,7 @@ if config['options']['star_2_pass_basic']:
             out5=join(workpath,log_dir,"{name}.p2.Log.final.out"),
         params:
             rname='pl:star_basic',
+            protrude=star_protrude_params,
             prefix=join(workpath, star_dir, "{name}.p2"),
             best_rl_script=join("workflow", "scripts", "optimal_read_length.py"),
             # Exposed Parameters: modify config/genomes/{genome}.json to change default
@@ -381,8 +382,7 @@ if config['options']['star_2_pass_basic']:
             --limitSjdbInsertNsj {params.nbjuncs} \
             --quantMode TranscriptomeSAM GeneCounts \
             --outSAMtype BAM Unsorted \
-            --alignEndsProtrude 10 ConcordantPair \
-            --peOverlapNbasesMin 10 \
+            {params.protrude} \
             --outTmpDir=${{tmp}}/STARtmp_{wildcards.name} \
             --sjdbOverhang ${{readlength}}
 
@@ -418,6 +418,7 @@ else:
             out3= temp(join(workpath,star_dir,"{name}.Aligned.out.bam")),
         params:
             rname='pl:star1p',
+            protrude=star_protrude_params,
             prefix=join(workpath, star_dir, "{name}"),
             best_rl_script=join("workflow", "scripts", "optimal_read_length.py"),
             # Exposed Parameters: modify config/genomes/{genome}.json to change default
@@ -476,6 +477,7 @@ else:
             --runThreadN {threads} \
             --outFileNamePrefix {params.prefix}. \
             --outSAMtype BAM Unsorted \
+            {params.protrude} \
             --sjdbGTFfile {params.gtffile} \
             --outTmpDir=${{tmp}}/STARtmp_{wildcards.name} \
             --sjdbOverhang ${{readlength}}
@@ -533,6 +535,7 @@ else:
             out5=join(workpath,log_dir,"{name}.p2.Log.final.out"),
         params:
             rname='pl:star2p',
+            protrude=star_protrude_params,
             prefix=join(workpath, star_dir, "{name}.p2"),
             best_rl_script=join("workflow", "scripts", "optimal_read_length.py"),
             # Exposed Parameters: modify config/genomes/{genome}.json to change default
@@ -602,6 +605,7 @@ else:
             --limitSjdbInsertNsj {params.nbjuncs} \
             --quantMode TranscriptomeSAM GeneCounts \
             --outSAMtype BAM Unsorted \
+            {params.protrude} \
             --outTmpDir=${{tmp}}/STARtmp_{wildcards.name} \
             --sjdbOverhang ${{readlength}}
 
