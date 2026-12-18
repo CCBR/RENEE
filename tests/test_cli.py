@@ -74,3 +74,14 @@ def test_genome_param():
         f"{renee_run} --genome config/genomes/biowulf/hg19_19.json"
     )
     assert "hg19" in config["references"]["rnaseq"]["FUSIONBLACKLIST"]
+
+
+def test_star_no_protrude():
+    _output, config_default = run_in_temp(
+        f"{renee_run} --genome config/genomes/biowulf/hg38_36.json"
+    )
+    _output, config_opt = run_in_temp(
+        f"{renee_run} --genome config/genomes/biowulf/hg38_36.json --star-no-protrude"
+    )
+    assert not config_default["options"]["star_no_protrude"]
+    assert config_opt["options"]["star_no_protrude"]

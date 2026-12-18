@@ -1,5 +1,7 @@
 ## RENEE development version
 
+- New `--star-no-protrude` option for `renee run` to omit the STAR parameters `--alignEndsProtrude 10 ConcordantPair` and `--peOverlapNbasesMin 10`. Use this if RSEM fails because reads protrude beyond transcript boundaries, e.g. with custom references containing very short transcripts such as HPV genomes. The default STAR alignment behavior is unchanged. (#261, @kelly-sovacool)
+
 ## RENEE 2.7.7
 
 - Improve reliability and UX for reruns and student-partition usage: (#288, #289, #291, @kopardev)

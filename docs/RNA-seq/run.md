@@ -13,6 +13,7 @@ Setting up the RENEE pipeline is fast and easy! In its most basic form, <code>re
 ```text
 $ renee run [--help] \
             [--small-rna] [--star-2-pass-basic] \
+            [--star-no-protrude] \
             [--dry-run] [--mode {slurm, local}] \
             [--partition PARTITION] \
             [--time TIME] \
@@ -104,6 +105,20 @@ Each of the following arguments are required. Failure to provide a required argu
 > By default, the pipeline ultilizes a multi sample 2-pass mapping approach where the set of splice junctions detected across all samples are provided to the second pass of STAR. This option overrides the default behavior so each sample will be processed in a per sample two-pass basic mode. This option should not be combined with the small RNA option. If the two options are combined, STAR will run in pass basic mode.
 >
 > **_Example:_** `--star-2-pass-basic`
+
+---
+
+`--star-no-protrude`
+
+> **Do not allow STAR alignment ends to protrude past mate starts.**
+>
+> _type: boolean_
+>
+> By default, STAR is run with `--alignEndsProtrude 10 ConcordantPair` and `--peOverlapNbasesMin 10`, which allow paired-end mates to protrude past each other's start and merge overlapping mates. This option removes these parameters from the STAR alignment rules.
+>
+> Use this option if RSEM fails with an error that reads protrude beyond transcript boundaries. This has been observed with custom references containing very short transcripts, such as genomes that include HPV sequences. See [#260](https://github.com/CCBR/RENEE/issues/260).
+>
+> **_Example:_** `--star-no-protrude`
 
 ### 2.3 Orchestration Options
 
