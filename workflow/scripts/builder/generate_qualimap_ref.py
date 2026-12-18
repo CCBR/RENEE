@@ -57,54 +57,54 @@ def write_qualimap_info(args):
             if feature.type == "exon":
                 geneName = feature.attr["gene_id"]
                 exons_dict[geneName].append(feature)
-    outFile = open(outFileName, "w")
-    outFile.write('"biotypes"\t"length"\t"gc"\n')
+    with open(outFileName, "w") as outFile:
+        outFile.write('"biotypes"\t"length"\t"gc"\n')
 
-    for geneId, exons in exons_dict.items():
-        print("Processing %s" % geneId)
+        for geneId, exons in exons_dict.items():
+            print(f"Processing {geneId}")
 
-        if len(exons) == 0:
-            continue
+            if len(exons) == 0:
+                continue
 
-        biotypes = ["gene_type", "gene_biotype"]
-        biotype = None
-        for biotype_str in biotypes:
-            if biotype_str in exons[0].attr:
-                biotype = exons[0].attr[biotype_str]
-                break
-        if not biotype:
-            raise ValueError(
-                f"No biotype found for exon {exons[0].attr['transcript_id']}. Exons must have at least one of these attributes: {', '.join(biotypes)}"
-            )
-
-        # build transcripts dictionary
-        transcripts = {}
-        for exon in exons:
-            transcriptId = exon.attr["transcript_id"]
-            tSeq = transcripts.get(transcriptId, Seq(""))
-
-            iv = exon.iv
-            seqName = iv.chrom
-            if seqName in seqData:
-                buf = seqData[iv.chrom].seq[iv.start : iv.end]
-                if iv.strand == "-":
-                    buf = buf.reverse_complement()
-                tSeq += buf
-            else:
-                print(
-                    f"Can not locate sequence {seqName} in {fastaFileName}, skipping region..."
+            biotypes = ["gene_type", "gene_biotype"]
+            biotype = None
+            for biotype_str in biotypes:
+                if biotype_str in exons[0].attr:
+                    biotype = exons[0].attr[biotype_str]
+                    break
+            if not biotype:
+                raise ValueError(
+                    f"No biotype found for exon {exons[0].attr['transcript_id']}. Exons must have at least one of these attributes: {', '.join(biotypes)}"
                 )
-            transcripts[transcriptId] = tSeq
 
-        gc_array = [GC(tSeq) for tSeq in transcripts.values()]
-        lengths = [len(tSeq) for tSeq in transcripts.values()]
+            # build transcripts dictionary
+            transcripts = {}
+            for exon in exons:
+                transcriptId = exon.attr["transcript_id"]
+                tSeq = transcripts.get(transcriptId, Seq(""))
 
-        gene_length_mean = int(np.mean(lengths))
-        gene_gc_mean = f"{round(np.mean(gc_array), 2):.2f}"
+                iv = exon.iv
+                seqName = iv.chrom
+                if seqName in seqData:
+                    buf = seqData[iv.chrom].seq[iv.start : iv.end]
+                    if iv.strand == "-":
+                        buf = buf.reverse_complement()
+                    tSeq += buf
+                else:
+                    print(
+                        f"Can not locate sequence {seqName} in {fastaFileName}, skipping region..."
+                    )
+                transcripts[transcriptId] = tSeq
 
-        outFile.write(f'"{geneId}"\t"{biotype}"\t{gene_length_mean}\t{gene_gc_mean}\n')
+            gc_array = [GC(tSeq) for tSeq in transcripts.values()]
+            lengths = [len(tSeq) for tSeq in transcripts.values()]
 
-    outFile.close()
+            gene_length_mean = int(np.mean(lengths))
+            gene_gc_mean = f"{round(np.mean(gc_array), 2):.2f}"
+
+            outFile.write(
+                f'"{geneId}"\t"{biotype}"\t{gene_length_mean}\t{gene_gc_mean}\n'
+            )
 
 
 if __name__ == "__main__":

@@ -157,22 +157,22 @@ def check_cache(parser, cache, *args, **kwargs):
         Please run {sys.argv[0]} again with a different --singularity-cache location.
         """
         )
-    elif os.path.isdir(cache):
-        # Provide cache exists as directory
-        # Check that the user owns the child cache directory
-        # May revert to os.getuid() if user id is not sufficient
-        if (
-            os.path.exists(os.path.join(cache, "cache"))
-            and os.stat(os.path.join(cache, "cache")).st_uid != os.getuid()
-        ):
-            # User does NOT own the cache directory, raise error
-            parser.error(
-                f"""\n\t\x1b[6;37;41mFatal: Failed to provided a valid singularity cache!\x1b[0m
+    # Provide cache exists as directory
+    # Check that the user owns the child cache directory
+    # May revert to os.getuid() if user id is not sufficient
+    elif (
+        os.path.isdir(cache)
+        and os.path.exists(os.path.join(cache, "cache"))
+        and os.stat(os.path.join(cache, "cache")).st_uid != os.getuid()
+    ):
+        # User does NOT own the cache directory, raise error
+        parser.error(
+            f"""\n\t\x1b[6;37;41mFatal: Failed to provided a valid singularity cache!\x1b[0m
                 The provided --singularity-cache already exists on the filesystem with a different owner.
                 Singularity strictly enforces that the cache directory is not shared across users.
                 Please run {sys.argv[0]} again with a different --singularity-cache location.
                 """
-            )
+        )
 
     return cache
 
@@ -276,7 +276,7 @@ def _configure(sub_args, filename, git_repo):
         #     fh.write('  - {}\n'.format(rl))
         # Add singularity images URIs or local SIFs
         # Converts a nested json file to yaml format
-        for k in sif_config.keys():
+        for k in sif_config:
             fh.write(f"{k}: \n")
             fh.writelines(f'  {tag}: "{uri}"\n' for tag, uri in sif_config[k].items())
     print("Done!")
@@ -364,11 +364,13 @@ def build(sub_args):
     )
 
     # Add any additional bindpaths
-    if sub_args.shared_resources:
-        # Check if shared resource path
-        # needs to be added to bindlist
-        if sub_args.shared_resources not in additional_bind_paths:
-            additional_bind_paths.append(sub_args.shared_resources)
+    # Check if shared resource path
+    # needs to be added to bindlist
+    if (
+        sub_args.shared_resources
+        and sub_args.shared_resources not in additional_bind_paths
+    ):
+        additional_bind_paths.append(sub_args.shared_resources)
 
     additional_bind_paths = ",".join(additional_bind_paths)
 
@@ -467,7 +469,7 @@ def cache(sub_args):
         data = json.load(fh)
 
     pull = []
-    for image, uri in data["images"].items():
+    for uri in data["images"].values():
         sif = os.path.join(
             sif_cache, "{}.sif".format(os.path.basename(uri).replace(":", "_"))
         )

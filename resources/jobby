@@ -53,7 +53,6 @@ import subprocess
 import sys
 import tempfile  # added in python/3.5
 import textwrap  # added in python/3.5
-from subprocess import PIPE
 
 # Jobby metadata
 __version__ = "v0.2.0"
@@ -196,7 +195,7 @@ def add_missing(linelist, insertion_dict):
     # calculate the offset of
     # new indices
     tmp_list = linelist
-    indices = sorted(list(insertion_dict.keys()), reverse=True)
+    indices = sorted(insertion_dict.keys(), reverse=True)
     for i in indices:
         # Check if multiple values
         # need to be inserted at a
@@ -217,7 +216,7 @@ def convert_size(size_bytes):
     size_name = ("B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "ZiB", "YiB")
     if size_bytes == 0:
         return "0B"
-    i = int(math.floor(math.log(size_bytes, 1024)))
+    i = math.floor(math.log(size_bytes, 1024))
     p = math.pow(1024, i)
     s = round(size_bytes / p, 2)
     return f"{s}{size_name[i]}"
@@ -263,7 +262,7 @@ def to_bytes(size):
         human_units = match.group("units").lower()
         human_units = human_units.lstrip().rstrip()
         scaling_factor = size2bytes[human_units]
-        bytes = int(math.ceil(scaling_factor * float(match.group("size"))))
+        bytes = math.ceil(scaling_factor * float(match.group("size")))
     else:
         # Cannot parse units,
         # cannot convert value
@@ -337,11 +336,10 @@ def dashboard_cli(jobs, threads=1, tmp_dir=None):
     print("\t".join(fields))
     # Display job information
     cmd = subprocess.run(
-        "dashboard_cli jobs --archive --tab --joblist {0} --fields {1}".format(
+        "dashboard_cli jobs --archive --tab --joblist {} --fields {}".format(
             ",".join(jobs), ",".join(fields)
         ),
-        stdout=PIPE,
-        stderr=PIPE,
+        capture_output=True,
         text=True,
         shell=True,
     )
@@ -422,11 +420,10 @@ def sacct(jobs, threads=1, tmp_dir=None):
     print("\t".join(header))
     # Display job information
     cmd = subprocess.run(
-        "sacct -j {0} -P --delimiter $'\\t' --format={1}".format(
+        "sacct -j {} -P --delimiter $'\\t' --format={}".format(
             ",".join(jobs), ",".join(fields)
         ),
-        stdout=PIPE,
-        stderr=PIPE,
+        capture_output=True,
         text=True,
         shell=True,
     )

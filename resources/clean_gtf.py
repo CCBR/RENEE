@@ -70,13 +70,12 @@ def replace_nested_quotes(line, find_char='"', replace_char=""):
             inside_quotes = False
             quote_count = 0
 
-        if inside_quotes:
-            # Fix evil mistakes of the past,
-            # replace reserved delimiter with
-            # another character, let's use a
-            # url encoding of the character
-            if curr_char == find_char and quote_count > 1:
-                curr_char = replace_char
+        # Fix evil mistakes of the past,
+        # replace reserved delimiter with
+        # another character, let's use a
+        # url encoding of the character
+        if inside_quotes and curr_char == find_char and quote_count > 1:
+            curr_char = replace_char
 
         # Add the existing/converted character
         fixed += curr_char
@@ -109,13 +108,12 @@ def url_escape_inside_quotes(line, delimiter=";", url_encoding="%3B"):
                 inside_quotes = False
                 quote_count = 0
 
-        if inside_quotes:
-            # Fix evil mistakes of the past,
-            # replace reserved delimiter with
-            # another character, let's use a
-            # url encoding of the character
-            if c == delimiter:
-                c = url_encoding
+        # Fix evil mistakes of the past,
+        # replace reserved delimiter with
+        # another character, let's use a
+        # url encoding of the character
+        if inside_quotes and c == delimiter:
+            c = url_encoding
 
         # Add the existing/converted character
         fixed += c

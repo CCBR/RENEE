@@ -336,8 +336,8 @@ def exists(file):
     works in both major versions of python"""
 
     try:
-        fh = open(file)
-        fh.close()
+        with open(file):
+            pass
     # File cannot be opened for reading (may not exist) or permissions problem
     except OSError:
         cstart, cend = config[".warning"]

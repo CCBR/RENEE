@@ -2,20 +2,20 @@ import sys
 
 gtf = sys.argv[1]
 
-annotate_genes = {
-    a[0]: a
-    for a in map(
-        lambda x: x.strip().replace('"', "").split("  "),
-        open("annotate.genes.txt").readlines(),
-    )
-}
+with open("annotate.genes.txt") as fh:
+    annotate_genes = {
+        a[0]: a for a in (x.strip().replace('"', "").split("  ") for x in fh)
+    }
+
+with open(gtf) as fh:
+    gtf_lines = [x.strip().split("\t") for x in fh]
 
 for line in list(
     filter(
         lambda x: x[2] == "gene",
         filter(
             lambda x: not x[0].startswith("#"),
-            list(map(lambda x: x.strip().split("\t"), open(gtf).readlines())),
+            gtf_lines,
         ),
     )
 ):
@@ -33,6 +33,6 @@ for line in list(
         newl.append(annotate_genes[gene_id][2].strip('"'))
     except IndexError:
         print(gene_id)
-        exit()
+        sys.exit()
     newl.append(annotate_genes[gene_id][1].strip('"'))
     print("\t".join(newl))
