@@ -23,6 +23,37 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # required to include tags
+      # RENEE v3+ is released from CCBR/RENEE_NF, so block major version 3 or higher here.
+      - name: Get latest release tag
+        id: baseline
+        if: ${{ github.event.inputs.version-tag == '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Predict next version
+        id: semver
+        if: ${{ github.event.inputs.version-tag == '' }}
+        uses: ietf-tools/semver-action@v1
+        continue-on-error: true
+        with:
+          token: ${{ github.token }}
+          branch: ${{ github.ref_name }}
+          fromTag: ${{ steps.baseline.outputs.tag }}
+          noNewCommitBehavior: error
+          noVersionBumpBehavior: error
+      - name: Block versions >= 3.0.0
+        env:
+          NEXT_VERSION: ${{ github.event.inputs.version-tag || steps.semver.outputs.next }}
+        run: |
+          major="${NEXT_VERSION#v}"
+          major="${major%%.*}"
+          if [[ "$major" =~ ^[0-9]+$ ]] && (( major >= 3 )); then
+            echo "::error::Refusing to release $NEXT_VERSION from CCBR/RENEE. Versions >= 3.0.0 belong in CCBR/RENEE_NF."
+            exit 1
+          fi
+          echo "Next version: ${NEXT_VERSION:-unknown}"
       - uses: CCBR/actions/draft-release@main
         with:
           github-token: ${{ github.token }}
